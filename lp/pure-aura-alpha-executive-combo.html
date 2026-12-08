@@ -718,10 +718,38 @@ nav {
 
     <!-- ── OPTION CONFIRMATION ── -->
     <div class="option-tabs-section">
-      <div class="option-tabs-label">আপনার অর্ডার</div>
+      <div class="option-tabs-label">আপনার অর্ডার বেছে নিন</div>
       <div class="option-tabs">
 
-        <!-- Combo (only option on this page) -->
+        <!-- Option 1: Pure Aura single -->
+        <div class="option-tab" id="tab-pureaura" onclick="selectOption('pureaura')">
+          <div class="option-radio"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="option-text">
+            <div class="option-name">Pure Aura</div>
+            <div class="option-desc">30ml · Single bottle</div>
+            <div class="option-selected-label">✓ Selected</div>
+          </div>
+          <div class="option-price-col">
+            <div class="option-price">৳৯৯০</div>
+            <div class="option-price-sub">+ delivery</div>
+          </div>
+        </div>
+
+        <!-- Option 2: Alpha Executive single -->
+        <div class="option-tab" id="tab-alpha" onclick="selectOption('alpha')">
+          <div class="option-radio"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="option-text">
+            <div class="option-name">Alpha Executive</div>
+            <div class="option-desc">30ml · Single bottle</div>
+            <div class="option-selected-label">✓ Selected</div>
+          </div>
+          <div class="option-price-col">
+            <div class="option-price">৳৯৯০</div>
+            <div class="option-price-sub">+ delivery</div>
+          </div>
+        </div>
+
+        <!-- Option 3: Combo -->
         <div class="option-tab combo-with-strip selected" id="tab-combo" onclick="selectOption('combo')">
           <div class="option-best-tag">🔥 Best Value</div>
           <div class="combo-tab-toprow">
@@ -853,11 +881,13 @@ nav {
         <div class="total-row main" id="summaryLine1"><span id="summaryProduct">Elixir &amp; Black Combo (2 × 30ml)</span><span>Tk <span id="summaryBasePrice">1,590</span></span></div>
         <div class="total-row" id="summaryBumpRow-evening" style="display:none"><span>+ Evening Escape (add-on)</span><span>Tk 390</span></div>
         <div class="total-row free-row" id="summaryFreeRow" style="display:flex"><span>Delivery</span><span>FREE 🎁</span></div>
+        <div class="total-row" id="summaryDeliveryRow" style="display:none"><span>Delivery</span><span id="deliveryAmt">—</span></div>
         <hr class="total-divider">
         <div class="total-final" id="totalFinal" style="display:flex">
           <span>Total (Cash on Delivery)</span>
           <span class="amount" id="totalAmt">Tk 1590</span>
         </div>
+        <div class="total-pending" id="totalPending" style="display:none">জেলা সিলেক্ট করলে মোট মূল্য দেখাবে</div>
       </div>
 
       <button class="confirm-btn" id="confirmBtn" onclick="submitOrder()">অর্ডার নিশ্চিত করুন →</button>
@@ -915,7 +945,7 @@ nav {
         <div class="faq-check"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4.5,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <div>
           <div class="faq-q">Delivery charge ও সময়?</div>
-          <div class="faq-a">এই offer এ সারা বাংলাদেশে ডেলিভারি সম্পূর্ণ ফ্রি! Order confirm হওয়ার পর ৪৮–৭২ ঘন্টায় পৌঁছে যাবে।</div>
+          <div class="faq-a">Combo অর্ডারে সারা বাংলাদেশে ডেলিভারি সম্পূর্ণ ফ্রি! Single perfume অর্ডারে ঢাকার ভিতরে ৳৭০, ঢাকার বাইরে ৳১১০। Order confirm হওয়ার পর ৪৮–৭২ ঘন্টায় পৌঁছে যাবে।</div>
         </div>
       </div>
 
@@ -950,12 +980,27 @@ nav {
 <script src="../js/supabase-config.js"></script>
 <script>
 // ── OPTION STATE ──
-// This landing page sells a single fixed offer, so there is only one option.
-// OPTION_CONFIG is kept in the same shape as the other LP pages so a second
-// option can be added later without touching the rest of the logic.
 let selectedOption = 'combo';
 
 const OPTION_CONFIG = {
+  pureaura: {
+    price: 990,
+    normalPrice: 990,
+    priceDisplay: '৳৯৯০',
+    pricePlain: '990',
+    label: 'Pure Aura (30ml)',
+    itemsLabel: 'Pure Aura x1',
+    freeDelivery: false
+  },
+  alpha: {
+    price: 990,
+    normalPrice: 990,
+    priceDisplay: '৳৯৯০',
+    pricePlain: '990',
+    label: 'Alpha Executive (30ml)',
+    itemsLabel: 'Alpha Executive x1',
+    freeDelivery: false
+  },
   combo: {
     price: 1590,
     normalPrice: 1980,
@@ -966,9 +1011,9 @@ const OPTION_CONFIG = {
     freeDelivery: true
   }
 };
-// This offer always ships free, so `freeDelivery` is true and the delivery
-// charge is never added — the district picker is still required because every
-// order needs a real delivery address.
+// Only the combo ships free — singles add the normal delivery charge
+// (Dhaka 70, elsewhere 110). The district picker is always required because
+// every order needs a real delivery address.
 
 // ── ORDER BUMP ──
 // Toggles independently. To add another, give it an entry here plus a matching
@@ -995,12 +1040,19 @@ function toggleOrderBump(key) {
 function selectOption(key) {
   selectedOption = key;
 
-  document.getElementById('tab-' + key).classList.add('selected');
+  Object.keys(OPTION_CONFIG).forEach(k => {
+    document.getElementById('tab-' + k).classList.toggle('selected', k === key);
+  });
 
   const cfg = OPTION_CONFIG[key];
   document.getElementById('dynamicPrice').textContent    = cfg.priceDisplay;
   document.getElementById('summaryProduct').textContent  = cfg.label;
   document.getElementById('summaryBasePrice').textContent = cfg.pricePlain;
+
+  // The add-on offer is only available with the combo — switching to a
+  // single perfume hides it and clears it if it was already added.
+  document.getElementById('orderBumps').style.display = (key === 'combo') ? 'block' : 'none';
+  if (key !== 'combo') Object.keys(BUMPS).forEach(k => setBump(k, false));
 
   updateTotal();
 }
@@ -1130,9 +1182,15 @@ function updateTotal() {
   });
   const bumpAmount = addedBumps().reduce((sum, b) => sum + b.price, 0);
 
-  document.getElementById('summaryFreeRow').style.display  = cfg.freeDelivery ? 'flex' : 'none';
-  document.getElementById('totalFinal').style.display      = 'flex';
-  document.getElementById('totalAmt').textContent = 'Tk ' + (cfg.price + bumpAmount + (delivery || 0));
+  document.getElementById('summaryFreeRow').style.display     = cfg.freeDelivery ? 'flex' : 'none';
+  document.getElementById('summaryDeliveryRow').style.display = cfg.freeDelivery ? 'none' : 'flex';
+  document.getElementById('deliveryAmt').textContent = delivery === null ? '—' : 'Tk ' + delivery;
+
+  // A single perfume's total depends on the district, so wait for it.
+  const waiting = delivery === null;
+  document.getElementById('totalFinal').style.display   = waiting ? 'none' : 'flex';
+  document.getElementById('totalPending').style.display = waiting ? 'block' : 'none';
+  if (!waiting) document.getElementById('totalAmt').textContent = 'Tk ' + (cfg.price + bumpAmount + delivery);
 }
 
 document.getElementById('fieldPhone').addEventListener('input', function() {
